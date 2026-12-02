@@ -1,5 +1,5 @@
 // Jarvis Service Worker: hält die App offline verfügbar.
-const VERSION = 'jarvis-v3';
+const VERSION = 'jarvis-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 

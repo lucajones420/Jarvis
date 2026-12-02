@@ -153,12 +153,15 @@ main.swap{animation:fade .22s ease}
 .evline{font-size:13px;color:var(--mut);padding-left:2px}
 .hint{font-size:13px;color:var(--mut)}
 .pillrow{display:flex;gap:8px;flex-wrap:wrap}
+[hidden]{display:none!important}
+.music iframe{width:100%;height:352px;border:0;border-radius:14px;display:block}
+.music .btn{width:100%}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top" id="top"></header>
-  <main id="view"></main>
+  <main id="scroller"><div id="view"></div><div id="musicWrap" hidden></div></main>
   <nav class="tabs" id="tabs" aria-label="Bereiche"></nav>
 </div>
 <div id="layer"></div>
@@ -183,7 +186,7 @@ const I = {
 /* ---------- Speicher ---------- */
 const KEY = 'jarvis.v1';
 const blank = () => ({ v:2, fridge:[], recipes:[], household:[], shopping:[], events:[], todos:[], plan:{}, settings:{ warnDays:2, lastNotified:'' }, welcomed:false });
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 let S = blank();
 let memoryOnly = false;
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S = Object.assign(blank(), o); S.settings = Object.assign(blank().settings, o.settings || {}); ['events','todos'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; }); if (!S.plan || typeof S.plan !== 'object') S.plan = {}; S.v = 2; } } catch (e) { memoryOnly = true; }
@@ -355,7 +358,7 @@ let calMonth = today().slice(0, 7);
 let selDay = today();
 let weekStart = mondayOf(today());
 
-function go(t) { const sw = t !== tab; tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); $('#view').scrollTop = 0; if (sw) { const m = $('#view'); m.classList.remove('swap'); void m.offsetWidth; m.classList.add('swap'); } }
+function go(t) { const sw = t !== tab; tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); $('#scroller').scrollTop = 0; if (sw) { const m = $('#view'); m.classList.remove('swap'); void m.offsetWidth; m.classList.add('swap'); } }
 
 function renderTabs() {
   const openShop = S.shopping.filter(s => !s.done).length, exp = expiring().length;
@@ -503,10 +506,19 @@ function viewPlanung() {
   return html;
 }
 
+const PLAYLIST = '23lffmzW8XZ7gQWBjp4rC4';
+let musicOn = false;
+function renderMusic() {
+  const w = $('#musicWrap'); w.hidden = tab !== 'heute';
+  if (musicOn || w.dataset.ready) return;
+  w.dataset.ready = '1';
+  w.innerHTML = `<div class="music"><h2>Musik</h2><button class="btn acc" data-act="playMusic">▶ Playlist abspielen</button></div>`;
+}
 function render() {
   const v = { heute:viewHeute, essen:viewEssen, einkauf:viewEinkauf, planung:viewPlanung }[tab];
   $('#view').innerHTML = v();
   renderTabs();
+  renderMusic();
   updateBadge();
 }
 
@@ -739,8 +751,12 @@ const actions = {
     toast(gone.length + (gone.length === 1 ? ' Zutat' : ' Zutaten') + ' aus dem Kühlschrank genommen', 'Rückgängig', () => { S.fridge = backup; save(); render(); });
   },
   einSeg: el => { einView = el.dataset.v; render(); },
-  focusAdd: () => { $('#view').scrollTop = 0; const i = $('#shopInput') || $('#hhInput'); if (i) i.focus(); },
+  focusAdd: () => { $('#scroller').scrollTop = 0; const i = $('#shopInput') || $('#hhInput'); if (i) i.focus(); },
   newPrio: () => { newTodoHigh = !newTodoHigh; const v = $('#todoInput').value; render(); $('#todoInput').value = v; $('#todoInput').focus(); },
+  playMusic: () => {
+    musicOn = true;
+    $('#musicWrap').innerHTML = `<div class="music"><h2>Musik</h2><iframe src="https://open.spotify.com/embed/playlist/${PLAYLIST}?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify-Playlist"></iframe><p class="hint" style="margin:8px 2px 0">Melde dich im Player einmal an. Die Musik läuft weiter, auch wenn du den Reiter wechselst. Zufallswiedergabe schaltest du im Player mit dem Shuffle-Knopf ein.</p></div>`;
+  },
   planSeg: el => { planView = el.dataset.v; render(); },
   monthGo: el => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m - 1 + Number(el.dataset.v), 1); calMonth = iso(d).slice(0, 7); render(); },
   monthToday: () => { calMonth = today().slice(0, 7); selDay = today(); render(); },
