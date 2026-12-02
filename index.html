@@ -22,18 +22,18 @@
    LAYOUT eine Spalte, Kopfzeile oben, Tab-Leiste unten, große Tipp-Flächen */
 :root{color-scheme:dark;--bg:#121816;--s1:#1a221f;--s2:#232d29;--line:#2e3a35;--ink:#ecf1ee;--mut:#93a39b;--acc:#8fd3ab;--acc-ink:#0d1f16;--warn:#e7b34c;--bad:#ec7466;--r:16px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
-.app{min-height:100%;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:flex-end;gap:12px}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+header.top{flex:none;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:flex-end;gap:12px}
 header.top h1{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:0;flex:1}
 header.top .sub{display:block;font-size:15px;font-weight:500;color:var(--mut);letter-spacing:0;margin-bottom:4px}
 .iconbtn{width:44px;height:44px;border-radius:50%;background:var(--s2);display:grid;place-items:center;flex:none}
 .iconbtn svg{width:22px;height:22px}
 .iconbtn.acc{background:var(--acc);color:var(--acc-ink)}
-main{padding:6px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));max-width:680px;margin:0 auto}
+main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px max(16px,env(safe-area-inset-right,0px),calc((100% - 680px)/2)) 24px max(16px,env(safe-area-inset-left,0px),calc((100% - 680px)/2))}
 h2{font-size:20px;margin:26px 0 10px;letter-spacing:-.01em}
 h2 small{font-size:15px;color:var(--mut);font-weight:500;margin-left:6px}
 .card{background:var(--s1);border-radius:var(--r);padding:16px;margin-bottom:12px}
@@ -89,7 +89,7 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-wei
 .muted{color:var(--mut)}
 .small{font-size:14px}
 a{color:var(--acc)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:color-mix(in srgb,var(--s1) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+nav.tabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
 nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;justify-content:center;color:var(--mut);font-size:11.5px;font-weight:600;position:relative}
 nav.tabs svg{width:26px;height:26px}
 nav.tabs button[aria-current=page]{color:var(--acc)}
@@ -159,8 +159,8 @@ main.swap{animation:fade .22s ease}
 <div class="app">
   <header class="top" id="top"></header>
   <main id="view"></main>
+  <nav class="tabs" id="tabs" aria-label="Bereiche"></nav>
 </div>
-<nav class="tabs" id="tabs" aria-label="Bereiche"></nav>
 <div id="layer"></div>
 
 <script>
@@ -176,13 +176,14 @@ const I = {
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   tick:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
   chev:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--mut);flex:none"><path d="M9 6l6 6-6 6"/></svg>'
 };
 
 /* ---------- Speicher ---------- */
 const KEY = 'jarvis.v1';
 const blank = () => ({ v:2, fridge:[], recipes:[], household:[], shopping:[], events:[], todos:[], plan:{}, settings:{ warnDays:2, lastNotified:'' }, welcomed:false });
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.1';
 let S = blank();
 let memoryOnly = false;
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S = Object.assign(blank(), o); S.settings = Object.assign(blank().settings, o.settings || {}); ['events','todos'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; }); if (!S.plan || typeof S.plan !== 'object') S.plan = {}; S.v = 2; } } catch (e) { memoryOnly = true; }
@@ -339,14 +340,14 @@ function loadExamples() {
     steps:['Reis nach Packung kochen.','Hähnchen in Streifen schneiden und in Öl scharf anbraten.','Zwiebel und Paprika in Streifen dazugeben, 5 Minuten mitbraten.','Mit Sahne ablöschen, mit Paprikapulver und Salz würzen, 5 Minuten köcheln.','Mit dem Reis servieren.'] }));
   save();
 }
-const DEFAULT_HOUSEHOLD = ['Müllbeutel','Klopapier','Küchenrolle','Spülmittel','Spülmaschinentabs','Waschmittel','Zahnpasta','Duschgel'];
-if (!S.household.length && !S.welcomed) { S.household = DEFAULT_HOUSEHOLD.map(name => ({ id:uid(), name, empty:false })); save(); }
 
 /* ---------- Navigation ---------- */
-const TABS = [['heute','Heute'],['essen','Essen'],['einkauf','Einkauf'],['haushalt','Haushalt'],['planung','Planung']];
+const TABS = [['heute','Heute'],['essen','Essen'],['einkauf','Einkauf'],['planung','Planung']];
 let tab = (location.hash.slice(1).split('/')[0]) || 'heute';
 if (!TABS.some(x => x[0] === tab)) tab = 'heute';
-let essenView = 'kuehlschrank';
+let essenView = 'woche';
+let einView = 'zettel';
+let newTodoHigh = false;
 let shopCat = 'essen';
 let editHousehold = false;
 let planView = 'kalender';
@@ -354,7 +355,7 @@ let calMonth = today().slice(0, 7);
 let selDay = today();
 let weekStart = mondayOf(today());
 
-function go(t) { const sw = t !== tab; tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); window.scrollTo(0, 0); if (sw) { const m = $('#view'); m.classList.remove('swap'); void m.offsetWidth; m.classList.add('swap'); } }
+function go(t) { const sw = t !== tab; tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); $('#view').scrollTop = 0; if (sw) { const m = $('#view'); m.classList.remove('swap'); void m.offsetWidth; m.classList.add('swap'); } }
 
 function renderTabs() {
   const openShop = S.shopping.filter(s => !s.done).length, exp = expiring().length;
@@ -377,36 +378,31 @@ function fridgeRow(f) {
 }
 
 function viewHeute() {
-  const h = new Date().getHours();
-  const greet = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo Luca' : 'Guten Abend';
-  header(greet, new Date().toLocaleDateString('de-DE', { weekday:'long', day:'numeric', month:'long' }),
+  const d = new Date();
+  header(d.toLocaleDateString('de-DE', { day:'numeric', month:'long' }), d.toLocaleDateString('de-DE', { weekday:'long' }),
     `<button class="iconbtn" data-act="settings" aria-label="Einstellungen">${I.gear}</button>`);
+  let html = memoryOnly ? `<div class="card" style="color:var(--warn)">Speichern ist in dieser Ansicht nicht möglich. Füge die App zum Home-Bildschirm hinzu, damit deine Daten bleiben.</div>` : '';
+  html += `<h1 style="font-size:26px;letter-spacing:-.02em;margin:14px 0 0">Steht an …</h1>`;
+  const imp = S.todos.filter(t => !t.done && t.prio === 'high').sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  html += `<h2>Wichtig</h2>` + (imp.length ? `<div class="list">${imp.map(todoRow).join('')}</div>` : `<div class="card muted">Nichts Wichtiges offen.</div>`);
+  html += `<h2>Kalender</h2>`;
+  let cal = '';
+  for (let n = 0; n < 7; n++) {
+    const ds = addDays(today(), n), ev = eventsOn(ds);
+    if (ev.length) cal += `<div class="hint" style="margin:10px 2px 6px;font-weight:700">${esc(n === 0 ? 'Heute' : n === 1 ? 'Morgen' : parseD(ds).toLocaleDateString('de-DE', { weekday:'long', day:'numeric', month:'long' }))}</div><div class="list">${ev.map(e => eventRow(e)).join('')}</div>`;
+  }
+  html += cal || `<div class="card muted">In den nächsten 7 Tagen steht nichts an.</div>`;
   const exp = expiring().sort((a, b) => status(a).days - status(b).days);
-  const openShop = S.shopping.filter(s => !s.done).length;
-  const empties = S.household.filter(x => x.empty).length;
-  let html = '';
-  if (!S.welcomed) html += `<div class="card"><b style="font-size:19px">Willkommen bei Jarvis</b><p class="muted" style="margin:6px 0 0">Alles bleibt nur auf deinem iPhone gespeichert. Willst du die App erst mit Beispielen ausprobieren?</p><div class="btns"><button class="btn acc" data-act="examples">Mit Beispielen</button><button class="btn" data-act="welcomed">Leer starten</button></div></div>`;
-  if (memoryOnly) html += `<div class="card" style="color:var(--warn)">Speichern ist in dieser Ansicht nicht möglich. Füge die App zum Home-Bildschirm hinzu, damit deine Daten bleiben.</div>`;
-  html += `<div class="stat"><button data-go="essen"><b style="color:${exp.length ? 'var(--warn)' : 'var(--ink)'}">${exp.length}</b><span>läuft bald ab</span></button><button data-go="einkauf"><b>${openShop}</b><span>auf dem Zettel</span></button><button data-go="haushalt"><b>${empties}</b><span>leer im Haushalt</span></button></div>`;
-  const evT = eventsOn(today()), tdT = S.todos.filter(t => !t.done && t.due && t.due <= today()), mlT = mealsOn(today());
-  if (evT.length || tdT.length || Object.keys(mlT).length) {
-    html += `<h2>Heute</h2><div class="list">${evT.map(e => eventRow(e)).join('')}${tdT.map(todoRow).join('')}${MEALS.filter(([k]) => mlT[k]).map(([k, l]) => `<button class="row" data-act="mealOpen" data-date="${today()}" data-slot="${k}"><span class="timecol all">${l}</span><span class="main"><span class="t">${esc(mealName(mlT[k]))}</span></span></button>`).join('')}</div>`;
-  }
-  html += `<h2>Bald verbrauchen</h2>`;
-  html += exp.length ? `<div class="list">${exp.map(fridgeRow).join('')}</div>` : `<div class="card muted">Nichts läuft in den nächsten ${S.settings.warnDays} Tagen ab.</div>`;
-  const cookable = S.recipes.map(r => ({ r, s:recipeState(r) })).filter(x => x.s.total).map(x => ({ ...x, uses: x.r.ingredients.filter(i => { const f = inFridge(i.name); return f && status(f).days <= S.settings.warnDays; }).length })).sort((a, b) => (b.uses - a.uses) || (b.s.have / b.s.total) - (a.s.have / a.s.total)).slice(0, 3);
-  if (cookable.length) {
-    html += `<h2>Was du kochen könntest</h2><div class="list">${cookable.map(({ r, s, uses }) => `<button class="row" data-act="openRecipe" data-id="${r.id}"><span class="main"><span class="t">${esc(r.title)}</span><span class="m">${uses ? 'verbraucht Ablaufendes · ' : ''}${s.missing.length ? s.missing.length + ' fehlt: ' + esc(s.missing.slice(0, 3).map(i => i.name).join(', ')) : 'Alles da'}</span></span><span class="chip ${s.missing.length ? '' : 'ok'}">${s.have}/${s.total}</span></button>`).join('')}</div>`;
-  }
-  html += `<h2>Schnell hinzufügen</h2><div class="btns" style="margin-top:0"><button class="btn" data-act="addFood">${I.plus} Lebensmittel</button><button class="btn" data-act="addRecipe">${I.plus} Rezept</button><button class="btn" data-act="addEvent">${I.plus} Termin</button><button class="btn" data-act="quickTodo">${I.plus} To-do</button></div>`;
+  html += `<h2>Essen</h2>` + (exp.length ? `<div class="list">${exp.map(fridgeRow).join('')}</div>` : `<div class="card muted">Nichts läuft in den nächsten ${S.settings.warnDays} Tagen ab.</div>`);
   return html;
 }
 
 function viewEssen() {
-  const isF = essenView === 'kuehlschrank';
-  header('Essen', '', `<button class="iconbtn acc" data-act="${isF ? 'addFood' : 'addRecipe'}" aria-label="${isF ? 'Lebensmittel hinzufügen' : 'Rezept hinzufügen'}">${I.plus}</button>`);
-  let html = `<div class="seg"><button data-act="seg" data-v="kuehlschrank" aria-pressed="${isF}">Kühlschrank</button><button data-act="seg" data-v="rezepte" aria-pressed="${!isF}">Rezepte</button></div>`;
-  if (isF) {
+  const v = essenView;
+  header('Essen', '', v === 'woche' ? '' : `<button class="iconbtn acc" data-act="${v === 'kuehlschrank' ? 'addFood' : 'addRecipe'}" aria-label="${v === 'kuehlschrank' ? 'Lebensmittel hinzufügen' : 'Rezept hinzufügen'}">${I.plus}</button>`);
+  let html = `<div class="seg"><button data-act="seg" data-v="woche" aria-pressed="${v === 'woche'}">Woche</button><button data-act="seg" data-v="kuehlschrank" aria-pressed="${v === 'kuehlschrank'}">Kühlschrank</button><button data-act="seg" data-v="rezepte" aria-pressed="${v === 'rezepte'}">Rezepte</button></div>`;
+  if (v === 'woche') return html + weekHtml();
+  if (v === 'kuehlschrank') {
     html += S.fridge.length ? `<div class="list">${sortedFridge().map(fridgeRow).join('')}</div><p class="small muted">Sortiert nach Haltbarkeit. Tippe auf ein Lebensmittel, um es als geöffnet oder aufgebraucht zu markieren.</p>`
       : `<div class="empty"><b>Der Kühlschrank ist leer</b>Trag ein, was du gekauft hast. Jarvis sagt dir, was bald weg muss.<div class="btns"><button class="btn acc" data-act="addFood">Lebensmittel eintragen</button></div></div>`;
   } else {
@@ -418,9 +414,11 @@ function viewEssen() {
 }
 
 function viewEinkauf() {
-  header('Einkaufszettel');
+  header('Einkauf', '', `<button class="iconbtn acc" data-act="focusAdd" aria-label="Artikel hinzufügen">${I.plus}</button>`);
+  const sg = `<div class="seg"><button data-act="einSeg" data-v="zettel" aria-pressed="${einView === 'zettel'}">Einkaufszettel</button><button data-act="einSeg" data-v="artikel" aria-pressed="${einView === 'artikel'}">Verbrauchsartikel</button></div>`;
+  if (einView === 'artikel') return sg + artikelHtml();
   const cats = [['essen','Essen'],['haushalt','Haushalt'],['sonst','Sonstiges']];
-  let html = `<form class="addbar" id="shopForm"><input type="text" id="shopInput" placeholder="Was brauchst du?" autocomplete="off" enterkeyhint="done"><button class="iconbtn acc" style="width:50px;height:50px;border-radius:14px" aria-label="Hinzufügen">${I.plus}</button></form>`;
+  let html = sg + `<form class="addbar" id="shopForm"><input type="text" id="shopInput" placeholder="Was brauchst du?" autocomplete="off" enterkeyhint="done"><button class="iconbtn acc" style="width:50px;height:50px;border-radius:14px" aria-label="Hinzufügen">${I.plus}</button></form>`;
   html += `<div class="chips">${cats.map(([k, l]) => `<button data-act="shopCat" data-v="${k}" aria-pressed="${shopCat === k}">${l}</button>`).join('')}</div>`;
   const open = S.shopping.filter(s => !s.done), done = S.shopping.filter(s => s.done);
   if (!S.shopping.length) return html + `<div class="empty"><b>Alles erledigt</b>Leere Haushaltsartikel und fehlende Rezept-Zutaten landen automatisch hier.</div>`;
@@ -437,26 +435,21 @@ function shopRow(s) {
   return `<div class="row ${s.done ? 'done' : ''}" style="padding-right:8px"><button data-act="toggleShop" data-id="${s.id}" style="display:flex;align-items:center;gap:12px;flex:1;text-align:left;min-height:44px" aria-label="${esc(s.name)} abhaken"><span class="check">${I.tick}</span><span class="main"><span class="t">${esc(s.name)}</span>${from ? `<span class="m">${esc(from)}</span>` : ''}</span></button><button class="iconbtn" style="background:none;color:var(--mut)" data-act="delShop" data-id="${s.id}" aria-label="Entfernen">${I.close}</button></div>`;
 }
 
-function viewHaushalt() {
-  header('Haushalt', '', `<button class="iconbtn ${editHousehold ? 'acc' : ''}" data-act="editHH" aria-label="Bearbeiten">${editHousehold ? I.tick : I.plus}</button>`);
+function artikelHtml() {
   const empties = S.household.filter(x => x.empty).length;
-  let html = `<p class="muted" style="margin:0 0 12px">Ist etwas leer, tippe auf <b style="color:var(--ink)">Leer</b>. Es kommt sofort auf den Einkaufszettel. Hakst du es dort ab, ist es hier wieder da.</p>`;
-  if (editHousehold) html += `<form class="addbar" id="hhForm"><input type="text" id="hhInput" placeholder="Neuer Artikel, z.B. Spülschwamm" autocomplete="off" enterkeyhint="done"><button class="iconbtn acc" style="width:50px;height:50px;border-radius:14px" aria-label="Hinzufügen">${I.plus}</button></form>`;
-  if (!S.household.length) return html + `<div class="empty"><b>Noch keine Artikel</b>Tippe oben auf Plus, um Verbrauchsartikel anzulegen.</div>`;
+  let html = `<p class="muted" style="margin:0 0 12px">Deine Dinge für zuhause, die irgendwann leer sind. Tippe auf <b style="color:var(--ink)">Leer</b>, dann steht der Artikel auf dem Einkaufszettel. Hakst du ihn dort ab, ist er hier wieder da.</p>`;
+  html += `<form class="addbar" id="hhForm"><input type="text" id="hhInput" placeholder="Neuer Artikel, z.B. Müllbeutel" autocomplete="off" enterkeyhint="done"><button class="iconbtn acc" style="width:50px;height:50px;border-radius:14px" aria-label="Hinzufügen">${I.plus}</button></form>`;
+  if (!S.household.length) return html + `<div class="empty"><b>Noch keine Artikel</b>Hier steht nur, was du selbst einträgst.</div>`;
   const items = [...S.household].sort((a, b) => (b.empty - a.empty) || a.name.localeCompare(b.name));
-  html += `<div class="list">${items.map(x => `<div class="row"><span class="main"><span class="t">${esc(x.name)}</span><span class="m">${x.empty ? 'steht auf dem Einkaufszettel' : 'vorhanden'}</span></span>${editHousehold
-    ? `<button class="btn sm bad" data-act="delHH" data-id="${x.id}">Löschen</button>`
-    : x.empty ? `<button class="btn sm" data-act="refill" data-id="${x.id}">Wieder da</button>` : `<button class="btn sm" style="background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);min-width:84px" data-act="empty" data-id="${x.id}">Leer</button>`}</div>`).join('')}</div>`;
-  if (empties) html += `<p class="small muted">${empties} ${empties === 1 ? 'Artikel ist' : 'Artikel sind'} gerade leer.</p>`;
+  html += `<div class="list">${items.map(x => `<div class="row" style="padding-right:10px"><span class="main"><span class="t">${esc(x.name)}</span><span class="m">${x.empty ? 'steht auf dem Einkaufszettel' : 'vorhanden'}</span></span>${x.empty ? `<button class="btn sm" data-act="refill" data-id="${x.id}">Wieder da</button>` : `<button class="btn sm" style="background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);min-width:76px" data-act="empty" data-id="${x.id}">Leer</button>`}<button class="iconbtn" style="background:none;color:var(--mut);width:40px;height:40px" data-act="delHH" data-id="${x.id}" aria-label="${esc(x.name)} löschen">${I.close}</button></div>`).join('')}</div>`;
   return html;
 }
-
 function eventRow(e, ds) {
   return `<button class="row" data-act="editEvent" data-id="${e.id}"><span class="timecol ${e.time ? '' : 'all'}">${e.time ? esc(e.time) : 'ganztags'}</span><span class="main"><span class="t">${esc(e.title)}</span>${e.repeat !== 'none' || e.note ? `<span class="m">${[e.repeat !== 'none' ? repLabel(e.repeat) : '', e.note].filter(Boolean).map(esc).join(' · ')}</span>` : ''}</span></button>`;
 }
 function todoRow(t) {
   const od = !t.done && t.due && t.due < today();
-  return `<div class="row ${t.done ? 'done' : ''}" style="padding-right:8px"><button data-act="toggleTodo" data-id="${t.id}" style="display:flex;align-items:center;gap:12px;flex:1;text-align:left;min-height:44px" aria-label="${esc(t.title)} abhaken"><span class="check">${I.tick}</span><span class="main"><span class="t">${esc(t.title)}</span>${t.due ? `<span class="m" ${od ? 'style="color:var(--bad)"' : ''}>${od ? 'überfällig seit ' : ''}${esc(fmtDue(t.due))}</span>` : ''}</span></button><button class="iconbtn" style="background:none;color:var(--mut)" data-act="editTodo" data-id="${t.id}" aria-label="Bearbeiten">${I.chev}</button></div>`;
+  return `<div class="row ${t.done ? 'done' : ''}" style="padding-right:8px"><button data-act="toggleTodo" data-id="${t.id}" style="display:flex;align-items:center;gap:12px;flex:1;text-align:left;min-height:44px" aria-label="${esc(t.title)} abhaken"><span class="check">${I.tick}</span><span class="main"><span class="t">${t.prio === 'high' && !t.done ? '<span style="color:var(--warn)">★</span> ' : ''}${esc(t.title)}</span>${t.due ? `<span class="m" ${od ? 'style="color:var(--bad)"' : ''}>${od ? 'überfällig seit ' : ''}${esc(fmtDue(t.due))}</span>` : ''}</span></button><button class="iconbtn" style="background:none;color:var(--mut)" data-act="editTodo" data-id="${t.id}" aria-label="Bearbeiten">${I.chev}</button></div>`;
 }
 function fmtDue(ds) { const d = dayDiff(ds, today()); return d === 0 ? 'heute' : d === 1 ? 'morgen' : d === -1 ? 'gestern' : parseD(ds).toLocaleDateString('de-DE', { weekday:'short', day:'numeric', month:'short' }); }
 function mealRow(ds, key, label) {
@@ -464,10 +457,23 @@ function mealRow(ds, key, label) {
   return `<button class="slot" data-act="pickSlot" data-date="${ds}" data-slot="${key}"><span class="l">${label}</span><span class="v ${m ? '' : 'none'}">${m ? esc(mealName(m)) : 'nichts geplant'}</span></button>`;
 }
 
+function weekHtml() {
+  let html = '';
+    const end = addDays(weekStart, 6);
+    const lab = d => parseD(d).toLocaleDateString('de-DE', { day:'numeric', month:'short' });
+    html += `<div class="monthbar"><h2 style="font-size:19px;text-transform:none">${weekStart === mondayOf(today()) ? 'Diese Woche' : lab(weekStart) + ' bis ' + lab(end)}</h2><button class="iconbtn" data-act="weekGo" data-v="-1" aria-label="Vorige Woche" style="transform:scaleX(-1)">${I.chev}</button><button class="btn sm" data-act="weekToday">Heute</button><button class="iconbtn" data-act="weekGo" data-v="1" aria-label="Nächste Woche">${I.chev}</button></div>`;
+    for (let n = 0; n < 7; n++) {
+      const ds = addDays(weekStart, n), ev = eventsOn(ds);
+      html += `<div class="weekday ${ds === today() ? 'today' : ''}"><div class="dn"><span>${WD[n]}</span><b>${parseD(ds).getDate()}</b></div><div class="slots">${MEALS.map(([k, l]) => mealRow(ds, k, l)).join('')}${ev.length ? `<div class="evline">${ev.slice(0, 3).map(e => esc((e.time ? e.time + ' ' : '') + e.title)).join(' · ')}${ev.length > 3 ? ' …' : ''}</div>` : ''}</div></div>`;
+    }
+    html += `<button class="btn acc wide" data-act="weekToList" style="margin-top:6px">${I.plus} Fehlende Zutaten auf den Zettel</button><p class="hint">Es zählen die Rezepte dieser Woche. Was schon im Kühlschrank ist, wird nicht doppelt aufgeschrieben.</p>`;
+  return html;
+}
+
 function viewPlanung() {
-  const act = planView === 'kalender' ? ['addEvent', 'Termin hinzufügen'] : planView === 'todo' ? null : ['weekToList', 'Zutaten auf den Zettel'];
+  if (planView !== 'todo') planView = 'kalender';
   header('Planung', '', planView === 'kalender' ? `<button class="iconbtn acc" data-act="addEvent" aria-label="Termin hinzufügen">${I.plus}</button>` : '');
-  let html = `<div class="seg"><button data-act="planSeg" data-v="kalender" aria-pressed="${planView === 'kalender'}">Kalender</button><button data-act="planSeg" data-v="todo" aria-pressed="${planView === 'todo'}">To-do</button><button data-act="planSeg" data-v="woche" aria-pressed="${planView === 'woche'}">Woche</button></div>`;
+  let html = `<div class="seg"><button data-act="planSeg" data-v="kalender" aria-pressed="${planView === 'kalender'}">Kalender</button><button data-act="planSeg" data-v="todo" aria-pressed="${planView === 'todo'}">To-do</button></div>`;
   if (planView === 'kalender') {
     const [y, m] = calMonth.split('-').map(Number);
     const first = new Date(y, m - 1, 1), startOff = (first.getDay() + 6) % 7, days = dim(y, m - 1);
@@ -486,29 +492,19 @@ function viewPlanung() {
     if (Object.keys(ml).length) html += `<div class="list" style="margin-top:10px">${MEALS.filter(([k]) => ml[k]).map(([k, l]) => `<div class="row"><span class="timecol all">${l}</span><span class="main"><span class="t">${esc(mealName(ml[k]))}</span></span></div>`).join('')}</div>`;
     if (!ev.length && !td.length && !Object.keys(ml).length) html += `<div class="empty" style="padding:18px"><b>Nichts geplant</b><button class="btn acc" data-act="addEvent" style="margin-top:10px">${I.plus} Termin hinzufügen</button></div>`;
   } else if (planView === 'todo') {
-    html += `<form class="addbar" id="todoForm"><input type="text" id="todoInput" placeholder="Neue Aufgabe" autocomplete="off" enterkeyhint="done"><button class="iconbtn acc" style="width:50px;height:50px;border-radius:14px" aria-label="Hinzufügen">${I.plus}</button></form>`;
+    html += `<form class="addbar" id="todoForm"><input type="text" id="todoInput" placeholder="Neue Aufgabe" autocomplete="off" enterkeyhint="done"><button type="button" class="iconbtn" data-act="newPrio" aria-pressed="${newTodoHigh}" aria-label="Wichtig" title="Wichtig" style="width:50px;height:50px;border-radius:14px;${newTodoHigh ? 'background:var(--warn);color:var(--acc-ink)' : ''}">${I.star}</button><button class="iconbtn acc" style="width:50px;height:50px;border-radius:14px" aria-label="Hinzufügen">${I.plus}</button></form>`;
     const open = S.todos.filter(t => !t.done), done = S.todos.filter(t => t.done);
-    const t0 = today();
-    const groups = [['Überfällig', open.filter(t => t.due && t.due < t0)], ['Heute', open.filter(t => t.due === t0)], ['Demnächst', open.filter(t => t.due && t.due > t0)], ['Ohne Datum', open.filter(t => !t.due)]];
-    groups.forEach(([l, arr]) => { if (arr.length) html += `<h2>${l} <small>${arr.length}</small></h2><div class="list">${arr.sort((a, b) => (a.due || '9').localeCompare(b.due || '9')).map(todoRow).join('')}</div>`; });
+    const byDue = (x, y) => (x.due || '9').localeCompare(y.due || '9');
+    [['Wichtig', open.filter(t => t.prio === 'high')], ['Nicht so wichtig', open.filter(t => t.prio !== 'high')]].forEach(([l, arr]) => { if (arr.length) html += `<h2>${l} <small>${arr.length}</small></h2><div class="list">${arr.sort(byDue).map(todoRow).join('')}</div>`; });
     if (!S.todos.length) html += `<div class="empty"><b>Keine Aufgaben</b>Tippe oben eine Aufgabe ein. Ein Datum kannst du danach setzen.</div>`;
     else if (!open.length) html += `<div class="card muted">Alles erledigt.</div>`;
     if (done.length) html += `<h2>Erledigt <small>${done.length}</small></h2><div class="list">${done.slice(0, 20).map(todoRow).join('')}</div><div class="btns"><button class="btn sm" data-act="clearTodos">Erledigte entfernen</button></div>`;
-  } else {
-    const end = addDays(weekStart, 6);
-    const lab = d => parseD(d).toLocaleDateString('de-DE', { day:'numeric', month:'short' });
-    html += `<div class="monthbar"><h2 style="font-size:19px;text-transform:none">${weekStart === mondayOf(today()) ? 'Diese Woche' : lab(weekStart) + ' bis ' + lab(end)}</h2><button class="iconbtn" data-act="weekGo" data-v="-1" aria-label="Vorige Woche" style="transform:scaleX(-1)">${I.chev}</button><button class="btn sm" data-act="weekToday">Heute</button><button class="iconbtn" data-act="weekGo" data-v="1" aria-label="Nächste Woche">${I.chev}</button></div>`;
-    for (let n = 0; n < 7; n++) {
-      const ds = addDays(weekStart, n), ev = eventsOn(ds);
-      html += `<div class="weekday ${ds === today() ? 'today' : ''}"><div class="dn"><span>${WD[n]}</span><b>${parseD(ds).getDate()}</b></div><div class="slots">${MEALS.map(([k, l]) => mealRow(ds, k, l)).join('')}${ev.length ? `<div class="evline">${ev.slice(0, 3).map(e => esc((e.time ? e.time + ' ' : '') + e.title)).join(' · ')}${ev.length > 3 ? ' …' : ''}</div>` : ''}</div></div>`;
-    }
-    html += `<button class="btn acc wide" data-act="weekToList" style="margin-top:6px">${I.plus} Fehlende Zutaten auf den Zettel</button><p class="hint">Es zählen die Rezepte dieser Woche. Was schon im Kühlschrank ist, wird nicht doppelt aufgeschrieben.</p>`;
   }
   return html;
 }
 
 function render() {
-  const v = { heute:viewHeute, essen:viewEssen, einkauf:viewEinkauf, haushalt:viewHaushalt, planung:viewPlanung }[tab];
+  const v = { heute:viewHeute, essen:viewEssen, einkauf:viewEinkauf, planung:viewPlanung }[tab];
   $('#view').innerHTML = v();
   renderTabs();
   updateBadge();
@@ -631,6 +627,7 @@ function eventSheet(ev, date) {
 function todoSheet(t) {
   sheet(`<form id="todoEditForm" data-id="${t.id}"><h3><span>Aufgabe</span>${closeBtn}</h3>
     <label class="f" for="tTitle">Titel</label><input type="text" id="tTitle" required value="${esc(t.title)}" autocomplete="off">
+    <label class="f" for="tPrio">Wichtigkeit</label><select id="tPrio"><option value="normal" ${t.prio !== 'high' ? 'selected' : ''}>Nicht so wichtig</option><option value="high" ${t.prio === 'high' ? 'selected' : ''}>Wichtig</option></select>
     <label class="f" for="tDue">Fällig am</label>
     <div style="display:flex;gap:8px"><input type="date" id="tDue" value="${esc(t.due || '')}"><button type="button" class="btn sm" data-act="dueQuick" data-v="0" style="min-height:50px">Heute</button><button type="button" class="btn sm" data-act="dueQuick" data-v="1" style="min-height:50px">Morgen</button></div>
     <div class="btns"><button class="btn acc" type="submit">Speichern</button></div>
@@ -721,10 +718,9 @@ const actions = {
   },
   delShop: el => { const s = byId(S.shopping, el.dataset.id); if (s && s.ref && !s.done) { const h = byId(S.household, s.ref); if (h) h.empty = false; } S.shopping = S.shopping.filter(x => x !== s); save(); render(); },
   clearDone: () => { S.shopping = S.shopping.filter(s => !s.done); save(); render(); },
-  editHH: () => { editHousehold = !editHousehold; render(); if (editHousehold) setTimeout(() => $('#hhInput') && $('#hhInput').focus(), 0); },
   empty: el => { const h = byId(S.household, el.dataset.id); h.empty = true; addShopping(h.name, 'haushalt', { ref:h.id }); save(); render(); toast(h.name + ' steht auf dem Einkaufszettel'); },
   refill: el => { const h = byId(S.household, el.dataset.id); h.empty = false; S.shopping = S.shopping.filter(s => !(s.ref === h.id && !s.done)); save(); render(); },
-  delHH: el => { S.household = S.household.filter(h => h.id !== el.dataset.id); save(); render(); },
+  delHH: el => { const h = byId(S.household, el.dataset.id); S.household = S.household.filter(x => x.id !== el.dataset.id); if (h) S.shopping = S.shopping.filter(x => !(x.ref === h.id && !x.done)); save(); render(); },
   askNotify: async () => { try { await Notification.requestPermission(); } catch (e) {} S.settings.lastNotified = ''; save(); checkExpiryNotify(); settingsSheet(); },
   testNotify: () => notify('Jarvis', 'So sehen Erinnerungen aus.'),
   exportData: async () => {
@@ -742,6 +738,9 @@ const actions = {
     const backup = S.fridge.slice(); S.fridge = S.fridge.filter(f => !gone.includes(f)); save(); closeSheet(); render();
     toast(gone.length + (gone.length === 1 ? ' Zutat' : ' Zutaten') + ' aus dem Kühlschrank genommen', 'Rückgängig', () => { S.fridge = backup; save(); render(); });
   },
+  einSeg: el => { einView = el.dataset.v; render(); },
+  focusAdd: () => { $('#view').scrollTop = 0; const i = $('#shopInput') || $('#hhInput'); if (i) i.focus(); },
+  newPrio: () => { newTodoHigh = !newTodoHigh; const v = $('#todoInput').value; render(); $('#todoInput').value = v; $('#todoInput').focus(); },
   planSeg: el => { planView = el.dataset.v; render(); },
   monthGo: el => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m - 1 + Number(el.dataset.v), 1); calMonth = iso(d).slice(0, 7); render(); },
   monthToday: () => { calMonth = today().slice(0, 7); selDay = today(); render(); },
@@ -795,8 +794,8 @@ document.addEventListener('submit', e => {
     if (ex) Object.assign(ex, data); else S.fridge.push({ id:uid(), ...data });
     save(); closeSheet(); render(); toast(ex ? 'Gespeichert' : data.name + ' im Kühlschrank'); return;
   }
-  if (f.id === 'todoForm') { const v = $('#todoInput').value.trim(); if (v) { S.todos.unshift({ id:uid(), title:v, due:'', done:false }); save(); render(); $('#todoInput').focus(); } return; }
-  if (f.id === 'todoEditForm') { const t = byId(S.todos, f.dataset.id); t.title = $('#tTitle').value.trim() || t.title; t.due = $('#tDue').value; save(); closeSheet(); render(); return; }
+  if (f.id === 'todoForm') { const v = $('#todoInput').value.trim(); if (v) { S.todos.unshift({ id:uid(), title:v, due:'', done:false, prio:newTodoHigh ? 'high' : 'normal' }); newTodoHigh = false; save(); render(); $('#todoInput').focus(); } return; }
+  if (f.id === 'todoEditForm') { const t = byId(S.todos, f.dataset.id); t.title = $('#tTitle').value.trim() || t.title; t.due = $('#tDue').value; t.prio = $('#tPrio').value; save(); closeSheet(); render(); return; }
   if (f.id === 'eventForm') {
     const d = { title:$('#eTitle').value.trim(), date:$('#eDate').value, time:$('#eTime').value, repeat:$('#eRep').value, note:$('#eNote').value.trim() };
     if (!d.title || !d.date) return;
