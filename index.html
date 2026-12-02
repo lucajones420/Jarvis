@@ -110,6 +110,49 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 .soon{opacity:.7}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere}
+
+/* v2 Feinschliff */
+html{overscroll-behavior:none}
+body{-webkit-touch-callout:none;overscroll-behavior:none}
+button,nav,header,.chips,.seg{-webkit-user-select:none;user-select:none}
+.btn,.row,.chips button,.seg button,.iconbtn,.stat button,nav.tabs button{transition:transform .12s ease,background-color .15s ease,opacity .15s}
+.btn:active,.iconbtn:active,.chips button:active,.stat button:active{transform:scale(.96)}
+button.row:active,.row button:active{opacity:.6}
+nav.tabs button:active{transform:scale(.92)}
+nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:-7px;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--acc)}
+main.swap{animation:fade .22s ease}
+.sheet .grabarea{padding:4px 0 16px;margin:-4px 0 -6px;touch-action:none}
+.sheet .grab{margin:0 auto}
+.sheet{transition:transform .2s ease}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.month .dow{font-size:12px;font-weight:600;color:var(--mut);text-align:center;padding:4px 0}
+.month .d{aspect-ratio:1/1.05;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:600;font-size:16px;position:relative;font-variant-numeric:tabular-nums}
+.month .d.out{opacity:.3}
+.month .d.today{color:var(--acc)}
+.month .d.sel{background:var(--acc);color:var(--acc-ink)}
+.month .d .dots{display:flex;gap:3px;height:5px}
+.month .d .dots i{width:5px;height:5px;border-radius:50%;background:var(--acc)}
+.month .d .dots i.t{background:var(--warn)}
+.month .d .dots i.m{background:#8fb5e8}
+.month .d.sel .dots i{background:var(--acc-ink)}
+.monthbar{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.monthbar h2{flex:1;margin:0;font-size:22px;text-transform:capitalize}
+.timecol{width:52px;flex:none;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
+.timecol.all{color:var(--mut);font-weight:600;font-size:13px}
+.weekday{display:flex;gap:12px;align-items:stretch;margin-bottom:10px}
+.weekday .dn{width:54px;flex:none;background:var(--s1);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0}
+.weekday .dn b{font-size:22px;line-height:1.1}
+.weekday .dn span{font-size:13px;color:var(--mut);font-weight:600}
+.weekday.today .dn{background:var(--acc);color:var(--acc-ink)}
+.weekday.today .dn span{color:var(--acc-ink)}
+.weekday .slots{flex:1;display:flex;flex-direction:column;gap:6px}
+.slot{background:var(--s1);border-radius:12px;padding:10px 14px;text-align:left;min-height:48px;display:flex;align-items:center;gap:10px;width:100%}
+.slot .l{font-size:12px;font-weight:700;color:var(--mut);width:52px;flex:none}
+.slot .v{flex:1;overflow-wrap:anywhere;font-weight:600}
+.slot .v.none{color:var(--mut);font-weight:500}
+.evline{font-size:13px;color:var(--mut);padding-left:2px}
+.hint{font-size:13px;color:var(--mut)}
+.pillrow{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -138,10 +181,11 @@ const I = {
 
 /* ---------- Speicher ---------- */
 const KEY = 'jarvis.v1';
-const blank = () => ({ fridge:[], recipes:[], household:[], shopping:[], settings:{ warnDays:2, lastNotified:'' }, welcomed:false });
+const blank = () => ({ v:2, fridge:[], recipes:[], household:[], shopping:[], events:[], todos:[], plan:{}, settings:{ warnDays:2, lastNotified:'' }, welcomed:false });
+const APP_VERSION = '2.0';
 let S = blank();
 let memoryOnly = false;
-try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) { memoryOnly = true; }
+try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S = Object.assign(blank(), o); S.settings = Object.assign(blank().settings, o.settings || {}); ['events','todos'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; }); if (!S.plan || typeof S.plan !== 'object') S.plan = {}; S.v = 2; } } catch (e) { memoryOnly = true; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { memoryOnly = true; } };
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
@@ -157,6 +201,29 @@ const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Dat
 const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return iso(d); };
 const diffDays = s => Math.round((parseD(s) - parseD(today())) / 864e5);
 const fmtD = s => s ? parseD(s).toLocaleDateString('de-DE', { day:'numeric', month:'short' }) : '';
+
+const dayDiff = (a, b) => Math.round((parseD(a) - parseD(b)) / 864e5);
+const mondayOf = ds => { const d = parseD(ds); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
+const WD = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+const WD_LONG = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+const REPEATS = [['none','Einmalig'],['daily','Täglich'],['weekly','Wöchentlich'],['monthly','Monatlich'],['yearly','Jährlich']];
+const repLabel = k => (REPEATS.find(r => r[0] === k) || REPEATS[0])[1];
+const dim = (y, m) => new Date(y, m + 1, 0).getDate();
+function occursOn(ev, ds) {
+  if (!ev.date || ds < ev.date) return false;
+  switch (ev.repeat) {
+    case 'daily': return true;
+    case 'weekly': return dayDiff(ds, ev.date) % 7 === 0;
+    case 'monthly': { const a = parseD(ev.date), b = parseD(ds); return b.getDate() === Math.min(a.getDate(), dim(b.getFullYear(), b.getMonth())); }
+    case 'yearly': { const a = parseD(ev.date), b = parseD(ds); return b.getMonth() === a.getMonth() && b.getDate() === Math.min(a.getDate(), dim(b.getFullYear(), b.getMonth())); }
+    default: return ds === ev.date;
+  }
+}
+const eventsOn = ds => S.events.filter(e => occursOn(e, ds)).sort((a, b) => (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title));
+const todosOn = ds => S.todos.filter(t => !t.done && t.due === ds);
+const mealsOn = ds => S.plan[ds] || {};
+const MEALS = [['lunch','Mittag'],['dinner','Abend']];
+const mealName = m => m ? (m.recipeId ? ((S.recipes.find(r => r.id === m.recipeId) || {}).title || 'Rezept gelöscht') : m.text) : '';
 
 /* Typische Haltbarkeit nach dem Öffnen (Tage) - grobe Richtwerte */
 const OPEN_DAYS = [
@@ -282,8 +349,12 @@ if (!TABS.some(x => x[0] === tab)) tab = 'heute';
 let essenView = 'kuehlschrank';
 let shopCat = 'essen';
 let editHousehold = false;
+let planView = 'kalender';
+let calMonth = today().slice(0, 7);
+let selDay = today();
+let weekStart = mondayOf(today());
 
-function go(t) { tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); window.scrollTo(0, 0); }
+function go(t) { const sw = t !== tab; tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); window.scrollTo(0, 0); if (sw) { const m = $('#view'); m.classList.remove('swap'); void m.offsetWidth; m.classList.add('swap'); } }
 
 function renderTabs() {
   const openShop = S.shopping.filter(s => !s.done).length, exp = expiring().length;
@@ -317,13 +388,17 @@ function viewHeute() {
   if (!S.welcomed) html += `<div class="card"><b style="font-size:19px">Willkommen bei Jarvis</b><p class="muted" style="margin:6px 0 0">Alles bleibt nur auf deinem iPhone gespeichert. Willst du die App erst mit Beispielen ausprobieren?</p><div class="btns"><button class="btn acc" data-act="examples">Mit Beispielen</button><button class="btn" data-act="welcomed">Leer starten</button></div></div>`;
   if (memoryOnly) html += `<div class="card" style="color:var(--warn)">Speichern ist in dieser Ansicht nicht möglich. Füge die App zum Home-Bildschirm hinzu, damit deine Daten bleiben.</div>`;
   html += `<div class="stat"><button data-go="essen"><b style="color:${exp.length ? 'var(--warn)' : 'var(--ink)'}">${exp.length}</b><span>läuft bald ab</span></button><button data-go="einkauf"><b>${openShop}</b><span>auf dem Zettel</span></button><button data-go="haushalt"><b>${empties}</b><span>leer im Haushalt</span></button></div>`;
+  const evT = eventsOn(today()), tdT = S.todos.filter(t => !t.done && t.due && t.due <= today()), mlT = mealsOn(today());
+  if (evT.length || tdT.length || Object.keys(mlT).length) {
+    html += `<h2>Heute</h2><div class="list">${evT.map(e => eventRow(e)).join('')}${tdT.map(todoRow).join('')}${MEALS.filter(([k]) => mlT[k]).map(([k, l]) => `<button class="row" data-act="mealOpen" data-date="${today()}" data-slot="${k}"><span class="timecol all">${l}</span><span class="main"><span class="t">${esc(mealName(mlT[k]))}</span></span></button>`).join('')}</div>`;
+  }
   html += `<h2>Bald verbrauchen</h2>`;
   html += exp.length ? `<div class="list">${exp.map(fridgeRow).join('')}</div>` : `<div class="card muted">Nichts läuft in den nächsten ${S.settings.warnDays} Tagen ab.</div>`;
-  const cookable = S.recipes.map(r => ({ r, s:recipeState(r) })).filter(x => x.s.total).sort((a, b) => (b.s.have / b.s.total) - (a.s.have / a.s.total)).slice(0, 3);
+  const cookable = S.recipes.map(r => ({ r, s:recipeState(r) })).filter(x => x.s.total).map(x => ({ ...x, uses: x.r.ingredients.filter(i => { const f = inFridge(i.name); return f && status(f).days <= S.settings.warnDays; }).length })).sort((a, b) => (b.uses - a.uses) || (b.s.have / b.s.total) - (a.s.have / a.s.total)).slice(0, 3);
   if (cookable.length) {
-    html += `<h2>Was du kochen könntest</h2><div class="list">${cookable.map(({ r, s }) => `<button class="row" data-act="openRecipe" data-id="${r.id}"><span class="main"><span class="t">${esc(r.title)}</span><span class="m">${s.missing.length ? s.missing.length + ' fehlt: ' + esc(s.missing.slice(0, 3).map(i => i.name).join(', ')) : 'Alles da'}</span></span><span class="chip ${s.missing.length ? '' : 'ok'}">${s.have}/${s.total}</span></button>`).join('')}</div>`;
+    html += `<h2>Was du kochen könntest</h2><div class="list">${cookable.map(({ r, s, uses }) => `<button class="row" data-act="openRecipe" data-id="${r.id}"><span class="main"><span class="t">${esc(r.title)}</span><span class="m">${uses ? 'verbraucht Ablaufendes · ' : ''}${s.missing.length ? s.missing.length + ' fehlt: ' + esc(s.missing.slice(0, 3).map(i => i.name).join(', ')) : 'Alles da'}</span></span><span class="chip ${s.missing.length ? '' : 'ok'}">${s.have}/${s.total}</span></button>`).join('')}</div>`;
   }
-  html += `<h2>Schnell hinzufügen</h2><div class="btns" style="margin-top:0"><button class="btn" data-act="addFood">${I.plus} Lebensmittel</button><button class="btn" data-act="addRecipe">${I.plus} Rezept</button></div>`;
+  html += `<h2>Schnell hinzufügen</h2><div class="btns" style="margin-top:0"><button class="btn" data-act="addFood">${I.plus} Lebensmittel</button><button class="btn" data-act="addRecipe">${I.plus} Rezept</button><button class="btn" data-act="addEvent">${I.plus} Termin</button><button class="btn" data-act="quickTodo">${I.plus} To-do</button></div>`;
   return html;
 }
 
@@ -376,10 +451,60 @@ function viewHaushalt() {
   return html;
 }
 
+function eventRow(e, ds) {
+  return `<button class="row" data-act="editEvent" data-id="${e.id}"><span class="timecol ${e.time ? '' : 'all'}">${e.time ? esc(e.time) : 'ganztags'}</span><span class="main"><span class="t">${esc(e.title)}</span>${e.repeat !== 'none' || e.note ? `<span class="m">${[e.repeat !== 'none' ? repLabel(e.repeat) : '', e.note].filter(Boolean).map(esc).join(' · ')}</span>` : ''}</span></button>`;
+}
+function todoRow(t) {
+  const od = !t.done && t.due && t.due < today();
+  return `<div class="row ${t.done ? 'done' : ''}" style="padding-right:8px"><button data-act="toggleTodo" data-id="${t.id}" style="display:flex;align-items:center;gap:12px;flex:1;text-align:left;min-height:44px" aria-label="${esc(t.title)} abhaken"><span class="check">${I.tick}</span><span class="main"><span class="t">${esc(t.title)}</span>${t.due ? `<span class="m" ${od ? 'style="color:var(--bad)"' : ''}>${od ? 'überfällig seit ' : ''}${esc(fmtDue(t.due))}</span>` : ''}</span></button><button class="iconbtn" style="background:none;color:var(--mut)" data-act="editTodo" data-id="${t.id}" aria-label="Bearbeiten">${I.chev}</button></div>`;
+}
+function fmtDue(ds) { const d = dayDiff(ds, today()); return d === 0 ? 'heute' : d === 1 ? 'morgen' : d === -1 ? 'gestern' : parseD(ds).toLocaleDateString('de-DE', { weekday:'short', day:'numeric', month:'short' }); }
+function mealRow(ds, key, label) {
+  const m = mealsOn(ds)[key];
+  return `<button class="slot" data-act="pickSlot" data-date="${ds}" data-slot="${key}"><span class="l">${label}</span><span class="v ${m ? '' : 'none'}">${m ? esc(mealName(m)) : 'nichts geplant'}</span></button>`;
+}
+
 function viewPlanung() {
-  header('Planung');
-  const soon = [['Kalender','Termine und Erinnerungen'],['To-dos','Aufgaben mit Fälligkeit'],['Wochenplan','Essen und Haushalt für die Woche planen']];
-  return `<p class="muted" style="margin:0 0 12px">Dieser Bereich kommt in einer der nächsten Versionen. Sag mir, was dir hier am wichtigsten ist.</p><div class="list soon">${soon.map(([t, m]) => `<div class="row"><span class="main"><span class="t">${t}</span><span class="m">${m}</span></span><span class="chip">bald</span></div>`).join('')}</div>`;
+  const act = planView === 'kalender' ? ['addEvent', 'Termin hinzufügen'] : planView === 'todo' ? null : ['weekToList', 'Zutaten auf den Zettel'];
+  header('Planung', '', planView === 'kalender' ? `<button class="iconbtn acc" data-act="addEvent" aria-label="Termin hinzufügen">${I.plus}</button>` : '');
+  let html = `<div class="seg"><button data-act="planSeg" data-v="kalender" aria-pressed="${planView === 'kalender'}">Kalender</button><button data-act="planSeg" data-v="todo" aria-pressed="${planView === 'todo'}">To-do</button><button data-act="planSeg" data-v="woche" aria-pressed="${planView === 'woche'}">Woche</button></div>`;
+  if (planView === 'kalender') {
+    const [y, m] = calMonth.split('-').map(Number);
+    const first = new Date(y, m - 1, 1), startOff = (first.getDay() + 6) % 7, days = dim(y, m - 1);
+    html += `<div class="monthbar"><h2>${first.toLocaleDateString('de-DE', { month:'long', year:'numeric' })}</h2><button class="iconbtn" data-act="monthGo" data-v="-1" aria-label="Voriger Monat" style="transform:scaleX(-1)">${I.chev}</button><button class="btn sm" data-act="monthToday">Heute</button><button class="iconbtn" data-act="monthGo" data-v="1" aria-label="Nächster Monat">${I.chev}</button></div><div class="month">${WD.map(w => `<div class="dow">${w}</div>`).join('')}`;
+    for (let c = 0; c < startOff; c++) html += '<div></div>';
+    for (let d = 1; d <= days; d++) {
+      const ds = y + '-' + pad(m) + '-' + pad(d);
+      const dots = (eventsOn(ds).length ? '<i></i>' : '') + (todosOn(ds).length ? '<i class="t"></i>' : '') + (Object.keys(mealsOn(ds)).length ? '<i class="m"></i>' : '');
+      html += `<button class="d ${ds === today() ? 'today' : ''} ${ds === selDay ? 'sel' : ''}" data-act="selDay" data-date="${ds}" aria-label="${d}. ${first.toLocaleDateString('de-DE', { month:'long' })}">${d}<span class="dots">${dots}</span></button>`;
+    }
+    html += `</div><p class="hint" style="margin:8px 2px 0"><span style="color:var(--acc)">●</span> Termin &nbsp;<span style="color:var(--warn)">●</span> To-do &nbsp;<span style="color:#8fb5e8">●</span> Essen</p>`;
+    const ev = eventsOn(selDay), td = todosOn(selDay), ml = mealsOn(selDay);
+    html += `<h2>${esc(selDay === today() ? 'Heute' : parseD(selDay).toLocaleDateString('de-DE', { weekday:'long', day:'numeric', month:'long' }))}</h2>`;
+    if (ev.length) html += `<div class="list">${ev.map(e => eventRow(e)).join('')}</div>`;
+    if (td.length) html += `<div class="list" style="margin-top:10px">${td.map(todoRow).join('')}</div>`;
+    if (Object.keys(ml).length) html += `<div class="list" style="margin-top:10px">${MEALS.filter(([k]) => ml[k]).map(([k, l]) => `<div class="row"><span class="timecol all">${l}</span><span class="main"><span class="t">${esc(mealName(ml[k]))}</span></span></div>`).join('')}</div>`;
+    if (!ev.length && !td.length && !Object.keys(ml).length) html += `<div class="empty" style="padding:18px"><b>Nichts geplant</b><button class="btn acc" data-act="addEvent" style="margin-top:10px">${I.plus} Termin hinzufügen</button></div>`;
+  } else if (planView === 'todo') {
+    html += `<form class="addbar" id="todoForm"><input type="text" id="todoInput" placeholder="Neue Aufgabe" autocomplete="off" enterkeyhint="done"><button class="iconbtn acc" style="width:50px;height:50px;border-radius:14px" aria-label="Hinzufügen">${I.plus}</button></form>`;
+    const open = S.todos.filter(t => !t.done), done = S.todos.filter(t => t.done);
+    const t0 = today();
+    const groups = [['Überfällig', open.filter(t => t.due && t.due < t0)], ['Heute', open.filter(t => t.due === t0)], ['Demnächst', open.filter(t => t.due && t.due > t0)], ['Ohne Datum', open.filter(t => !t.due)]];
+    groups.forEach(([l, arr]) => { if (arr.length) html += `<h2>${l} <small>${arr.length}</small></h2><div class="list">${arr.sort((a, b) => (a.due || '9').localeCompare(b.due || '9')).map(todoRow).join('')}</div>`; });
+    if (!S.todos.length) html += `<div class="empty"><b>Keine Aufgaben</b>Tippe oben eine Aufgabe ein. Ein Datum kannst du danach setzen.</div>`;
+    else if (!open.length) html += `<div class="card muted">Alles erledigt.</div>`;
+    if (done.length) html += `<h2>Erledigt <small>${done.length}</small></h2><div class="list">${done.slice(0, 20).map(todoRow).join('')}</div><div class="btns"><button class="btn sm" data-act="clearTodos">Erledigte entfernen</button></div>`;
+  } else {
+    const end = addDays(weekStart, 6);
+    const lab = d => parseD(d).toLocaleDateString('de-DE', { day:'numeric', month:'short' });
+    html += `<div class="monthbar"><h2 style="font-size:19px;text-transform:none">${weekStart === mondayOf(today()) ? 'Diese Woche' : lab(weekStart) + ' bis ' + lab(end)}</h2><button class="iconbtn" data-act="weekGo" data-v="-1" aria-label="Vorige Woche" style="transform:scaleX(-1)">${I.chev}</button><button class="btn sm" data-act="weekToday">Heute</button><button class="iconbtn" data-act="weekGo" data-v="1" aria-label="Nächste Woche">${I.chev}</button></div>`;
+    for (let n = 0; n < 7; n++) {
+      const ds = addDays(weekStart, n), ev = eventsOn(ds);
+      html += `<div class="weekday ${ds === today() ? 'today' : ''}"><div class="dn"><span>${WD[n]}</span><b>${parseD(ds).getDate()}</b></div><div class="slots">${MEALS.map(([k, l]) => mealRow(ds, k, l)).join('')}${ev.length ? `<div class="evline">${ev.slice(0, 3).map(e => esc((e.time ? e.time + ' ' : '') + e.title)).join(' · ')}${ev.length > 3 ? ' …' : ''}</div>` : ''}</div></div>`;
+    }
+    html += `<button class="btn acc wide" data-act="weekToList" style="margin-top:6px">${I.plus} Fehlende Zutaten auf den Zettel</button><p class="hint">Es zählen die Rezepte dieser Woche. Was schon im Kühlschrank ist, wird nicht doppelt aufgeschrieben.</p>`;
+  }
+  return html;
 }
 
 function render() {
@@ -391,8 +516,12 @@ function render() {
 
 /* ---------- Sheets ---------- */
 function sheet(html) {
-  $('#layer').innerHTML = `<div class="sheet-wrap" data-act="closeBg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
+  $('#layer').innerHTML = `<div class="sheet-wrap" data-act="closeBg"><div class="sheet" role="dialog" aria-modal="true"><div class="grabarea"><div class="grab"></div></div>${html}</div></div>`;
   document.body.style.overflow = 'hidden';
+  const sh = $('.sheet'), ga = $('.grabarea'); let y0 = null, dy = 0;
+  ga.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive:true });
+  ga.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = 'translateY(' + dy + 'px)'; }, { passive:true });
+  ga.addEventListener('touchend', () => { if (y0 === null) return; y0 = null; sh.style.transition = ''; if (dy > 90) closeSheet(); else sh.style.transform = ''; });
 }
 function closeSheet() { $('#layer').innerHTML = ''; document.body.style.overflow = ''; }
 const closeBtn = `<button type="button" class="iconbtn" data-act="close" aria-label="Schließen">${I.close}</button>`;
@@ -439,6 +568,8 @@ function recipeSheet(r) {
     ${r.steps.length ? `<h2>Zubereitung</h2><ol class="steps">${r.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
     ${r.note ? `<p class="muted">${esc(r.note)}</p>` : ''}
     ${/^https?:\/\//.test(r.source) ? `<p><a href="${esc(r.source)}" target="_blank" rel="noopener">Original ansehen</a></p>` : ''}
+    <div class="btns"><button class="btn" data-act="planRecipe" data-id="${r.id}">Einplanen</button>${s.have ? `<button class="btn" data-act="cooked" data-id="${r.id}">Gekocht</button>` : ''}</div>
+    <p class="hint" style="margin:6px 2px 0">„Gekocht“ nimmt die Zutaten aus dem Kühlschrank.</p>
     <div class="btns"><button class="btn" data-act="editRecipe" data-id="${r.id}">Bearbeiten</button><button class="btn bad" data-act="askDelRecipe" data-id="${r.id}">Löschen</button></div>`);
 }
 
@@ -479,7 +610,48 @@ function settingsSheet() {
     <p class="small muted" style="margin:0 0 8px">Deine Daten liegen nur auf diesem Gerät. Sichere sie ab und zu, z.B. in Notizen.</p>
     <div class="btns" style="margin-top:0"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importDataSheet">Sicherung laden</button></div>
     <div class="btns"><button class="btn" data-act="examples">Beispiele laden</button><button class="btn bad" data-act="askWipe">Alles löschen</button></div>
-    <p class="small muted" style="margin-top:18px">Jarvis Version 1 · ${S.fridge.length} Lebensmittel · ${S.recipes.length} Rezepte</p>`);
+    <div class="btns"><button class="btn" data-act="updateApp">App neu laden (Update holen)</button></div>
+    <p class="small muted" style="margin-top:18px">Jarvis Version ${APP_VERSION} · ${S.fridge.length} Lebensmittel · ${S.recipes.length} Rezepte</p>`);
+}
+
+function eventSheet(ev, date) {
+  const isNew = !ev;
+  ev = ev || { title:'', date:date || selDay || today(), time:'', repeat:'none', note:'' };
+  sheet(`<form id="eventForm" data-id="${isNew ? '' : ev.id}"><h3><span>${isNew ? 'Neuer Termin' : 'Termin bearbeiten'}</span>${closeBtn}</h3>
+    <label class="f" for="eTitle">Titel</label><input type="text" id="eTitle" required value="${esc(ev.title)}" placeholder="z.B. Zahnarzt" autocomplete="off">
+    <div class="grid2"><div><label class="f" for="eDate">Datum</label><input type="date" id="eDate" required value="${esc(ev.date)}"></div>
+    <div><label class="f" for="eTime">Uhrzeit</label><input type="time" id="eTime" value="${esc(ev.time)}"></div></div>
+    <p class="hint" style="margin:6px 0 0">Ohne Uhrzeit gilt der Termin für den ganzen Tag.</p>
+    <label class="f" for="eRep">Wiederholen</label><select id="eRep">${REPEATS.map(([k, l]) => `<option value="${k}" ${ev.repeat === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <label class="f" for="eNote">Notiz</label><input type="text" id="eNote" value="${esc(ev.note)}" placeholder="optional" autocomplete="off">
+    <div class="btns"><button class="btn acc" type="submit">Speichern</button></div>
+    ${isNew ? '' : `<div class="btns"><button type="button" class="btn bad" data-act="delEvent" data-id="${ev.id}">${ev.repeat !== 'none' ? 'Alle Wiederholungen löschen' : 'Löschen'}</button></div>`}</form>`);
+  if (isNew) setTimeout(() => $('#eTitle') && $('#eTitle').focus(), 250);
+}
+function todoSheet(t) {
+  sheet(`<form id="todoEditForm" data-id="${t.id}"><h3><span>Aufgabe</span>${closeBtn}</h3>
+    <label class="f" for="tTitle">Titel</label><input type="text" id="tTitle" required value="${esc(t.title)}" autocomplete="off">
+    <label class="f" for="tDue">Fällig am</label>
+    <div style="display:flex;gap:8px"><input type="date" id="tDue" value="${esc(t.due || '')}"><button type="button" class="btn sm" data-act="dueQuick" data-v="0" style="min-height:50px">Heute</button><button type="button" class="btn sm" data-act="dueQuick" data-v="1" style="min-height:50px">Morgen</button></div>
+    <div class="btns"><button class="btn acc" type="submit">Speichern</button></div>
+    <div class="btns"><button type="button" class="btn bad" data-act="delTodo" data-id="${t.id}">Löschen</button></div></form>`);
+}
+function mealSheet(ds, key) {
+  const label = (MEALS.find(m => m[0] === key) || [])[1];
+  const cur = mealsOn(ds)[key];
+  sheet(`<h3><span>${label}, ${esc(parseD(ds).toLocaleDateString('de-DE', { weekday:'long', day:'numeric', month:'long' }))}</span>${closeBtn}</h3>
+    ${S.recipes.length ? `<h2 style="margin-top:12px">Aus deinen Rezepten</h2><div class="list">${S.recipes.map(r => { const st = recipeState(r); return `<button class="row" data-act="pickMeal" data-date="${ds}" data-slot="${key}" data-id="${r.id}"><span class="main"><span class="t">${esc(r.title)}</span><span class="m">${st.have}/${st.total} Zutaten da</span></span>${cur && cur.recipeId === r.id ? '<span class="chip ok">gewählt</span>' : ''}</button>`; }).join('')}</div>` : '<p class="muted">Du hast noch keine Rezepte. Du kannst unten auch frei etwas eintragen.</p>'}
+    <h2>Oder frei eintragen</h2>
+    <form id="mealForm" data-date="${ds}" data-slot="${key}" class="addbar"><input type="text" id="mealText" placeholder="z.B. Reste, Pizza bestellen" value="${cur && cur.text ? esc(cur.text) : ''}" autocomplete="off"><button class="btn acc" style="min-height:50px" type="submit">OK</button></form>
+    ${cur ? `<div class="btns"><button class="btn bad" data-act="clearMeal" data-date="${ds}" data-slot="${key}">Eintrag entfernen</button></div>` : ''}`);
+}
+
+function planRecipeSheet(r) {
+  sheet(`<form id="planRecipeForm" data-id="${r.id}"><h3><span>${esc(r.title)} einplanen</span>${closeBtn}</h3>
+    <label class="f" for="pDate">Tag</label>
+    <div style="display:flex;gap:8px"><input type="date" id="pDate" required value="${today()}"><button type="button" class="btn sm" data-act="pDateQuick" data-v="1" style="min-height:50px">Morgen</button></div>
+    <label class="f" for="pSlot">Mahlzeit</label><select id="pSlot">${MEALS.map(([k, l]) => `<option value="${k}" ${k === 'dinner' ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <div class="btns"><button class="btn acc" type="submit">Einplanen</button></div></form>`);
 }
 
 function confirmSheet(text, okLabel, act, id = '') {
@@ -562,6 +734,39 @@ const actions = {
   },
   importDataSheet: () => sheet(`<h3><span>Sicherung laden</span>${closeBtn}</h3><p class="small muted">Füge eine kopierte Sicherung ein. Das ersetzt alle aktuellen Daten.</p><textarea id="backupText" class="code"></textarea><div class="btns"><button class="btn acc" data-act="importData">Laden</button></div><p id="backupErr" class="small" style="color:var(--bad)"></p>`),
   importData: () => { try { const o = JSON.parse($('#backupText').value); if (!o.jarvisBackup) throw 0; S = Object.assign(blank(), o.data); save(); closeSheet(); render(); toast('Sicherung geladen'); } catch (e) { $('#backupErr').textContent = 'Das ist keine gültige Jarvis-Sicherung.'; } },
+  planRecipe: el => planRecipeSheet(byId(S.recipes, el.dataset.id)),
+  pDateQuick: el => { $('#pDate').value = addDays(today(), Number(el.dataset.v)); },
+  cooked: el => {
+    const r = byId(S.recipes, el.dataset.id); const gone = [];
+    r.ingredients.forEach(i => { if (i.pantry) return; const f = inFridge(i.name); if (f && !gone.includes(f)) gone.push(f); });
+    const backup = S.fridge.slice(); S.fridge = S.fridge.filter(f => !gone.includes(f)); save(); closeSheet(); render();
+    toast(gone.length + (gone.length === 1 ? ' Zutat' : ' Zutaten') + ' aus dem Kühlschrank genommen', 'Rückgängig', () => { S.fridge = backup; save(); render(); });
+  },
+  planSeg: el => { planView = el.dataset.v; render(); },
+  monthGo: el => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m - 1 + Number(el.dataset.v), 1); calMonth = iso(d).slice(0, 7); render(); },
+  monthToday: () => { calMonth = today().slice(0, 7); selDay = today(); render(); },
+  selDay: el => { selDay = el.dataset.date; render(); },
+  addEvent: () => eventSheet(null, tab === 'planung' && planView === 'kalender' ? selDay : today()),
+  editEvent: el => eventSheet(byId(S.events, el.dataset.id)),
+  delEvent: el => { S.events = S.events.filter(e => e.id !== el.dataset.id); save(); closeSheet(); render(); toast('Termin gelöscht'); },
+  quickTodo: () => { planView = 'todo'; go('planung'); setTimeout(() => $('#todoInput') && $('#todoInput').focus(), 50); },
+  toggleTodo: el => { const t = byId(S.todos, el.dataset.id); t.done = !t.done; save(); render(); },
+  editTodo: el => todoSheet(byId(S.todos, el.dataset.id)),
+  delTodo: el => { S.todos = S.todos.filter(t => t.id !== el.dataset.id); save(); closeSheet(); render(); },
+  clearTodos: () => { S.todos = S.todos.filter(t => !t.done); save(); render(); },
+  dueQuick: el => { $('#tDue').value = addDays(today(), Number(el.dataset.v)); },
+  weekGo: el => { weekStart = addDays(weekStart, 7 * Number(el.dataset.v)); render(); },
+  weekToday: () => { weekStart = mondayOf(today()); render(); },
+  pickSlot: el => mealSheet(el.dataset.date, el.dataset.slot),
+  mealOpen: el => mealSheet(el.dataset.date, el.dataset.slot),
+  pickMeal: el => { (S.plan[el.dataset.date] = S.plan[el.dataset.date] || {})[el.dataset.slot] = { recipeId:el.dataset.id }; save(); closeSheet(); render(); },
+  clearMeal: el => { const d = S.plan[el.dataset.date]; if (d) { delete d[el.dataset.slot]; if (!Object.keys(d).length) delete S.plan[el.dataset.date]; } save(); closeSheet(); render(); },
+  weekToList: () => {
+    let n = 0, any = false;
+    for (let k = 0; k < 7; k++) { const m = mealsOn(addDays(weekStart, k)); MEALS.forEach(([key]) => { const r = m[key] && m[key].recipeId && byId(S.recipes, m[key].recipeId); if (r) { any = true; recipeState(r).missing.forEach(i => { if (addShopping(i.name, 'essen', { recipe:r.title, amount:i.amount })) n++; }); } }); }
+    render(); toast(!any ? 'Diese Woche sind keine Rezepte eingeplant' : n ? n + (n === 1 ? ' Zutat' : ' Zutaten') + ' auf dem Einkaufszettel' : 'Alles ist schon da oder auf dem Zettel');
+  },
+  updateApp: async () => { try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } catch (e) {} location.reload(); },
   askWipe: () => confirmSheet('Wirklich alle Daten löschen?', 'Alles löschen', 'wipe'),
   wipe: () => { S = blank(); S.welcomed = true; save(); closeSheet(); render(); toast('Alles gelöscht'); }
 };
@@ -590,6 +795,17 @@ document.addEventListener('submit', e => {
     if (ex) Object.assign(ex, data); else S.fridge.push({ id:uid(), ...data });
     save(); closeSheet(); render(); toast(ex ? 'Gespeichert' : data.name + ' im Kühlschrank'); return;
   }
+  if (f.id === 'todoForm') { const v = $('#todoInput').value.trim(); if (v) { S.todos.unshift({ id:uid(), title:v, due:'', done:false }); save(); render(); $('#todoInput').focus(); } return; }
+  if (f.id === 'todoEditForm') { const t = byId(S.todos, f.dataset.id); t.title = $('#tTitle').value.trim() || t.title; t.due = $('#tDue').value; save(); closeSheet(); render(); return; }
+  if (f.id === 'eventForm') {
+    const d = { title:$('#eTitle').value.trim(), date:$('#eDate').value, time:$('#eTime').value, repeat:$('#eRep').value, note:$('#eNote').value.trim() };
+    if (!d.title || !d.date) return;
+    const ex = f.dataset.id && byId(S.events, f.dataset.id);
+    if (ex) Object.assign(ex, d); else S.events.push({ id:uid(), ...d });
+    selDay = d.date; calMonth = d.date.slice(0, 7); save(); closeSheet(); render(); toast(ex ? 'Gespeichert' : 'Termin eingetragen'); return;
+  }
+  if (f.id === 'planRecipeForm') { const ds = $('#pDate').value, key = $('#pSlot').value; if (!ds) return; (S.plan[ds] = S.plan[ds] || {})[key] = { recipeId:f.dataset.id }; weekStart = mondayOf(ds); selDay = ds; calMonth = ds.slice(0, 7); save(); closeSheet(); render(); toast('Eingeplant für ' + fmtDue(ds)); return; }
+  if (f.id === 'mealForm') { const v = $('#mealText').value.trim(); const ds = f.dataset.date; if (v) { (S.plan[ds] = S.plan[ds] || {})[f.dataset.slot] = { text:v }; save(); closeSheet(); render(); } return; }
   if (f.id === 'recipeForm') {
     const r = cleanRecipe({ title:$('#rTitle').value, time:$('#rTime').value, servings:$('#rServ').value, source:$('#rSrc').value,
       ingredients:$('#rIng').value.split('\n'), steps:$('#rSteps').value.split('\n') });
@@ -607,7 +823,7 @@ if (/import=/.test(location.hash)) {
 window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.some(x => x[0] === t) && t !== tab) { tab = t; render(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); checkExpiryNotify(); } });
 
-try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__rl) { window.__rl = 1; if (!$('#layer').innerHTML) location.reload(); } }); navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); } } catch (e) {}
 window.jarvis = { encode: o => 'JARVIS1:' + b64urlEncode(JSON.stringify(o)), parseImport };
 render();
 checkExpiryNotify();
